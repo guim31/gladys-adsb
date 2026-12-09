@@ -62,7 +62,7 @@ The integration runs in its own container: `localhost` is the container
 itself, not the Gladys machine. Use the network address of the receiver, even
 when it runs on the same machine as Gladys. A map protected by a password
 works with `http://user:password@address`: the password is sent in a header
-and never written to the logs.
+and never written to the logs; it stays visible in the configuration of the integration.
 
 The distances are measured from the position written by the decoder in its
 `receiver.json` (set when you configured its location), else from your house
@@ -86,11 +86,11 @@ either, only the receiver counters are published.
 | ------------------------- | ------------------------------------------------------ |
 | Aircraft in the radius    | Aircraft within the alert radius.                      |
 | Nearest aircraft distance | Horizontal distance of the nearest aircraft, km.       |
-| Nearest aircraft altitude | Its barometric altitude, feet (0 on the ground).       |
+| Nearest aircraft altitude | Barometric altitude (else GPS), feet; 0 on the ground. |
 | Nearest aircraft          | Its callsign, else its registration, else its address. |
 
 When no aircraft has a position, "Nearest aircraft" says "None" and the
-distance and altitude keep their last value. The values of the nearest
+distance and altitude keep their last value; so does the altitude when the nearest aircraft sends none. The values of the nearest
 aircraft change at every read: they are not kept in the history.
 
 ## Dashboard widget

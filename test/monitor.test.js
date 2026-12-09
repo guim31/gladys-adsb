@@ -278,3 +278,22 @@ test('a burst of aircraft fires ten events at most per read', async (t) => {
   await tick(w);
   assert.equal(w.fake.sceneEvents.length, 10);
 });
+
+test('receiver.json down at the first read: tried again two minutes later, not in an hour', async (t) => {
+  const receiver = createReceiver();
+  const fetch = receiver.fetch;
+  let failing = true;
+  receiver.fetch = async (input, options) => {
+    if (failing && String(input).endsWith('receiver.json')) {
+      throw new TypeError('fetch failed', { cause: { code: 'ETIMEDOUT' } });
+    }
+    return fetch(input, options);
+  };
+  const w = await world(t, { receiver, houses: [] });
+  assert.equal(w.monitor.snapshot.position, null);
+  failing = false;
+  await tick(w, 60);
+  assert.equal(w.monitor.snapshot.position, null);
+  await tick(w, 70);
+  assert.equal(w.monitor.snapshot.position.source, 'receiver');
+});

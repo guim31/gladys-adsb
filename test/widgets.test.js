@@ -85,7 +85,7 @@ test('receiver unreachable, or no address: a single heading', async (t) => {
     { type: 'text', variant: 'heading', text: 'Receptor inaccesible' },
   ]);
   const empty = await world(t, { config: { url: '' } });
-  assert.equal((await content(empty)).components[0].text, 'Récepteur injoignable');
+  assert.equal((await content(empty)).components[0].text, 'Aucune adresse de récepteur');
 });
 
 test('a TTL that follows the interval', async (t) => {

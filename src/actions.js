@@ -23,7 +23,7 @@ export async function checkNow(monitor) {
     `Check requested: ${snapshot ? `${snapshot.tracked} aircraft` : (monitor.error?.code ?? 'no receiver')}`,
   );
   if (!snapshot) {
-    throw new ActionFailure(monitor.problem());
+    throw new ActionFailure(monitor.problem() ?? render(STATUS, 'unreachable'));
   }
   const file = new URL(monitor.aircraftUrl).pathname;
   const found = render(STATUS, 'check', {
@@ -51,7 +51,7 @@ export async function checkNow(monitor) {
 export async function readAircraft(monitor) {
   const snapshot = await monitor.fresh();
   if (!snapshot) {
-    throw new ActionFailure(monitor.problem());
+    throw new ActionFailure(monitor.problem() ?? render(STATUS, 'unreachable'));
   }
   if (!snapshot.position) {
     throw new ActionFailure(render(STATUS, 'noPosition'));

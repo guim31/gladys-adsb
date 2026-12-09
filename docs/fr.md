@@ -66,7 +66,7 @@ L'intégration tourne dans son propre conteneur : `localhost` désigne le
 conteneur lui-même, pas la machine de Gladys. Utilisez l'adresse réseau du
 récepteur, même s'il tourne sur la même machine que Gladys. Une carte protégée
 par mot de passe fonctionne avec `http://utilisateur:motdepasse@adresse` : le
-mot de passe part dans un en-tête et n'est jamais écrit dans les logs.
+mot de passe part dans un en-tête et n'est jamais écrit dans les logs ; il reste visible dans la configuration de l'intégration.
 
 Les distances sont mesurées depuis la position écrite par le décodeur dans son
 `receiver.json` (renseignée quand vous avez configuré son emplacement), sinon
@@ -91,11 +91,11 @@ publiés.
 | ---------------------------------- | ----------------------------------------------------------------- |
 | Avions dans le rayon               | Avions dans le rayon d'alerte.                                    |
 | Distance de l'avion le plus proche | Distance horizontale de l'avion le plus proche, en km.            |
-| Altitude de l'avion le plus proche | Son altitude barométrique, en pieds (0 au sol).                   |
+| Altitude de l'avion le plus proche | Altitude barométrique (sinon GPS), en pieds ; 0 au sol.           |
 | Avion le plus proche               | Son indicatif, sinon son immatriculation, sinon son adresse OACI. |
 
 Quand aucun avion n'a de position, « Avion le plus proche » indique « Aucun »
-et la distance et l'altitude gardent leur dernière valeur. Les valeurs de
+et la distance et l'altitude gardent leur dernière valeur ; de même pour l'altitude quand l'avion le plus proche n'en envoie pas. Les valeurs de
 l'avion le plus proche changent à chaque lecture : elles ne sont pas gardées
 dans l'historique.
 

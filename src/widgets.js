@@ -35,6 +35,18 @@ export const TEXT = {
     de: 'Empfänger nicht erreichbar',
     es: 'Receptor inaccesible',
   },
+  noAddress: {
+    en: 'No receiver address',
+    fr: 'Aucune adresse de récepteur',
+    de: 'Keine Empfängeradresse',
+    es: 'Sin dirección de receptor',
+  },
+  stale: {
+    en: 'Decoder stopped',
+    fr: 'Décodeur arrêté',
+    de: 'Decoder gestoppt',
+    es: 'Decodificador detenido',
+  },
   noPosition: {
     en: 'Receiver position unknown',
     fr: 'Position du récepteur inconnue',
@@ -175,7 +187,13 @@ export const WIDGETS = {
       const snapshot = monitor.snapshot;
       const ttl = Math.max(10, Math.round(monitor.config.intervalMs / 1000));
       if (!snapshot) {
-        const text = monitor.error || !monitor.config.receiver ? TEXT.unreachable : TEXT.waiting;
+        const text = !monitor.config.receiver
+          ? TEXT.noAddress
+          : monitor.error?.code === 'stale'
+            ? TEXT.stale
+            : monitor.error
+              ? TEXT.unreachable
+              : TEXT.waiting;
         return {
           ttl_seconds: ttl,
           components: [{ type: 'text', variant: 'heading', text: t(text, lang) }],

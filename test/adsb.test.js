@@ -74,6 +74,8 @@ test('receiver.json: a position, or null when unset or 0/0', () => {
   assert.equal(positionOf({ refresh: 1000 }), null);
   assert.equal(positionOf({ lat: 0, lon: 0 }), null);
   assert.equal(positionOf({ lat: 'x', lon: 2 }), null);
+  assert.equal(positionOf({ lat: null, lon: 5 }), null);
+  assert.equal(positionOf({ lat: true, lon: 2 }), null);
 });
 
 for (const [index, path] of CANDIDATE_PATHS.entries()) {
@@ -138,4 +140,15 @@ test('credentials: sent as a Basic header; refused, the error says 401', async (
   );
   assert.equal(found.url, `${URL_BASE}/data/aircraft.json`);
   assert.doesNotMatch(found.url, /secret/);
+});
+
+test('a path refusing the credentials does not stop the search', async () => {
+  const receiver = createReceiver({ layout: 'skyaware/' });
+  const fetch = receiver.fetch;
+  receiver.fetch = async (input, options) =>
+    new URL(input).pathname === '/data/aircraft.json'
+      ? { status: 403, text: async () => 'Forbidden' }
+      : fetch(input, options);
+  const found = await discover(receiver.fetch, parseReceiverUrl(URL_BASE));
+  assert.equal(found.url, `${URL_BASE}/skyaware/data/aircraft.json`);
 });

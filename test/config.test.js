@@ -93,3 +93,9 @@ test('values the manifest does not offer fall back on the defaults', () => {
     [2, 5000, 60000, 'de'],
   );
 });
+
+test('a stray % in a password does not stop the integration', () => {
+  const receiver = parseReceiverUrl('http://u:p%ss@192.0.2.10/');
+  assert.equal(receiver.authorization, `Basic ${Buffer.from('u:p%ss').toString('base64')}`);
+  assert.doesNotThrow(() => normalizeConfig({ url: 'http://u:p%ss@192.0.2.10/' }));
+});

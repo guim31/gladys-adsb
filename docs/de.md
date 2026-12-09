@@ -64,7 +64,7 @@ Die Integration läuft in einem eigenen Container: `localhost` ist der
 Container selbst, nicht der Gladys-Rechner. Verwende die Netzwerkadresse des
 Empfängers, auch wenn er auf demselben Rechner wie Gladys läuft. Eine durch
 Passwort geschützte Karte funktioniert mit `http://benutzer:passwort@adresse`:
-Das Passwort geht in einem Header mit und landet nie in den Logs.
+Das Passwort geht in einem Header mit und landet nie in den Logs; in der Konfiguration der Integration bleibt es sichtbar.
 
 Die Entfernungen werden ab der Position gemessen, die der Decoder in seine
 `receiver.json` schreibt (gesetzt, als du seinen Standort konfiguriert hast),
@@ -89,11 +89,11 @@ veröffentlicht.
 | --------------------------------- | ------------------------------------------------------- |
 | Flugzeuge im Radius               | Flugzeuge im Alarmradius.                               |
 | Entfernung des nächsten Flugzeugs | Horizontale Entfernung des nächsten Flugzeugs, in km.   |
-| Höhe des nächsten Flugzeugs       | Seine barometrische Höhe, in Fuß (0 am Boden).          |
+| Höhe des nächsten Flugzeugs       | Barometrische Höhe (sonst GPS), in Fuß; 0 am Boden.     |
 | Nächstes Flugzeug                 | Sein Rufzeichen, sonst Kennzeichen, sonst ICAO-Adresse. |
 
 Hat kein Flugzeug eine Position, zeigt „Nächstes Flugzeug“ „Keines“, und
-Entfernung und Höhe behalten ihren letzten Wert. Die Werte des nächsten
+Entfernung und Höhe behalten ihren letzten Wert; ebenso die Höhe, wenn das nächste Flugzeug keine sendet. Die Werte des nächsten
 Flugzeugs ändern sich bei jedem Lesen: Der Verlauf speichert sie nicht.
 
 ## Dashboard-Widget

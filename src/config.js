@@ -54,9 +54,17 @@ export function parseReceiverUrl(value) {
   if (!['http:', 'https:'].includes(url.protocol) || url.hostname === '') {
     return null;
   }
+  const decode = (text) => {
+    try {
+      return decodeURIComponent(text);
+    } catch {
+      // A stray % in a password: taken as typed.
+      return text;
+    }
+  };
   const authorization =
     url.username || url.password
-      ? `Basic ${Buffer.from(`${decodeURIComponent(url.username)}:${decodeURIComponent(url.password)}`).toString('base64')}`
+      ? `Basic ${Buffer.from(`${decode(url.username)}:${decode(url.password)}`).toString('base64')}`
       : null;
   url.username = '';
   url.password = '';

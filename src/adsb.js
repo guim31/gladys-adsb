@@ -85,6 +85,7 @@ export async function discover(fetchImpl, receiver) {
     ? [receiver.base]
     : CANDIDATE_PATHS.map((path) => new URL(path, receiver.base).href);
   let unreachable = null;
+  let refused = null;
   for (const url of candidates) {
     try {
       const json = await getJson(fetchImpl, url, receiver.authorization);
@@ -97,13 +98,17 @@ export async function discover(fetchImpl, receiver) {
         unreachable = err;
         break;
       }
-      if (receiver.explicit || (err.code === 'http' && /HTTP 40[13]/.test(err.message))) {
+      if (receiver.explicit) {
         throw err;
+      }
+      // Credentials refused on this path: another one may still answer.
+      if (err.code === 'http' && /HTTP 40[13]/.test(err.message)) {
+        refused ??= err;
       }
     }
   }
-  if (unreachable) {
-    throw unreachable;
+  if (unreachable || refused) {
+    throw unreachable ?? refused;
   }
   throw new ReceiverError('notFound', `no aircraft.json below ${pathOf(receiver.base)}`);
 }
@@ -119,7 +124,8 @@ export async function readAircraft(fetchImpl, url, authorization) {
 
 /**
  * The position of the receiver, from the receiver.json beside aircraft.json
- * (present when the decoder was given its location). Null when absent.
+ * (present when the decoder was given its location). Null when absent,
+ * undefined when receiver.json could not be read (worth trying again soon).
  */
 export async function readReceiverPosition(fetchImpl, aircraftUrl, authorization) {
   try {
@@ -129,18 +135,21 @@ export async function readReceiverPosition(fetchImpl, aircraftUrl, authorization
       authorization,
     );
     return positionOf(json);
-  } catch {
-    return null;
+  } catch (err) {
+    // No receiver.json at all (404): the decoder does not publish one.
+    return err.code === 'http' && /HTTP 404/.test(err.message) ? null : undefined;
   }
 }
 
 /** A usable position from receiver.json: finite, in range, not the 0/0 of an unset decoder. */
 export function positionOf(json) {
+  const numeric = (value) =>
+    typeof value === 'number' || (typeof value === 'string' && value.trim() !== '');
   const latitude = Number(json?.lat);
   const longitude = Number(json?.lon);
   if (
-    json?.lat === undefined ||
-    json?.lon === undefined ||
+    !numeric(json?.lat) ||
+    !numeric(json?.lon) ||
     !Number.isFinite(latitude) ||
     !Number.isFinite(longitude) ||
     Math.abs(latitude) > 90 ||

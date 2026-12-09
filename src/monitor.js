@@ -58,6 +58,8 @@ export const DEFAULT_TIMINGS = {
   staleMs: MAX_SEEN_S * SECOND,
   // receiver.json and the houses of Gladys are read again this often.
   positionMaxAgeMs: HOUR,
+  // A receiver.json that failed to answer is read again this soon.
+  positionRetryMs: 2 * MINUTE,
   // requestWidgetRefresh is rate-limited to one call every 10 s by the core.
   widgetRefreshMs: 10 * SECOND,
 };
@@ -285,12 +287,19 @@ export class Monitor {
   async position() {
     const now = this.now();
     if (now - this.receiverPositionReadAt >= this.timings.positionMaxAgeMs) {
-      this.receiverPositionReadAt = now;
-      this.receiverPosition = await readReceiverPosition(
+      const position = await readReceiverPosition(
         this.fetch,
         this.aircraftUrl,
         this.config.receiver.authorization,
       );
+      if (position === undefined) {
+        // receiver.json did not answer: tried again a few minutes later, not in an hour.
+        this.receiverPositionReadAt =
+          now - this.timings.positionMaxAgeMs + this.timings.positionRetryMs;
+      } else {
+        this.receiverPositionReadAt = now;
+        this.receiverPosition = position;
+      }
     }
     if (this.receiverPosition) {
       return { ...this.receiverPosition, source: 'receiver' };

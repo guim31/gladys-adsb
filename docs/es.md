@@ -63,7 +63,7 @@ La integración funciona en su propio contenedor: `localhost` es el propio
 contenedor, no la máquina de Gladys. Use la dirección de red del receptor,
 aunque funcione en la misma máquina que Gladys. Un mapa protegido por
 contraseña funciona con `http://usuario:contraseña@dirección`: la contraseña
-va en una cabecera y nunca se escribe en los registros.
+va en una cabecera y nunca se escribe en los registros; queda visible en la configuración de la integración.
 
 Las distancias se miden desde la posición que el decodificador escribe en su
 `receiver.json` (fijada al configurar su ubicación), si no desde su casa en
@@ -87,11 +87,11 @@ de las dos, solo se publican los contadores del receptor.
 | ------------------------------- | ----------------------------------------------------------- |
 | Aviones en el radio             | Aviones dentro del radio de alerta.                         |
 | Distancia del avión más cercano | Distancia horizontal del avión más cercano, en km.          |
-| Altitud del avión más cercano   | Su altitud barométrica, en pies (0 en tierra).              |
+| Altitud del avión más cercano   | Altitud barométrica (si no GPS), en pies; 0 en tierra.      |
 | Avión más cercano               | Su indicativo, si no su matrícula, si no su dirección OACI. |
 
 Cuando ningún avión tiene posición, «Avión más cercano» indica «Ninguno» y la
-distancia y la altitud conservan su último valor. Los valores del avión más
+distancia y la altitud conservan su último valor; lo mismo la altitud cuando el avión más cercano no la envía. Los valores del avión más
 cercano cambian en cada lectura: no se guardan en el historial.
 
 ## Widget del panel

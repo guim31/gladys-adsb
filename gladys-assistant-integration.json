@@ -1,177 +1,895 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "ADS-B receiver",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Your own ADS-B receiver (dump1090-fa, readsb, tar1090): aircraft nearby, triggers, widget.",
+    "fr": "Votre récepteur ADS-B (dump1090-fa, readsb, tar1090) : avions proches, scènes, widget.",
+    "de": "Dein eigener ADS-B-Empfänger (dump1090-fa, readsb, tar1090): Flugzeuge, Szenen, Widget.",
+    "es": "Su propio receptor ADS-B (dump1090-fa, readsb, tar1090): aviones cercanos, escenas, widget."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-adsb:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-adsb/main/cover.png",
+  "categories": ["leisure", "network"],
+  "transports": ["local"],
+  "location": true,
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your receiver",
+        "fr": "Votre récepteur",
+        "de": "Dein Empfänger",
+        "es": "Su receptor"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Gladys reads the aircraft.json of your decoder (dump1090-fa, readsb, tar1090, PiAware, adsb.im…) on your network. Enter its web address, e.g. http://192.168.1.20:8080 or http://piaware.local/skyaware, save, then create the two devices in the Discover tab.",
+        "fr": "Gladys lit le fichier aircraft.json de votre décodeur (dump1090-fa, readsb, tar1090, PiAware, adsb.im…) sur votre réseau. Saisissez son adresse web, par exemple http://192.168.1.20:8080 ou http://piaware.local/skyaware, enregistrez, puis créez les deux appareils dans l'onglet Découverte.",
+        "de": "Gladys liest die aircraft.json deines Decoders (dump1090-fa, readsb, tar1090, PiAware, adsb.im…) in deinem Netzwerk. Gib seine Webadresse ein, z. B. http://192.168.1.20:8080 oder http://piaware.local/skyaware, speichere und lege dann die zwei Geräte im Tab „Entdecken“ an.",
+        "es": "Gladys lee el archivo aircraft.json de su decodificador (dump1090-fa, readsb, tar1090, PiAware, adsb.im…) en su red. Introduzca su dirección web, por ejemplo http://192.168.1.20:8080 o http://piaware.local/skyaware, guarde y cree los dos dispositivos en la pestaña Descubrir."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-adsb/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup guide",
+            "fr": "Guide d'installation",
+            "de": "Installationsanleitung",
+            "es": "Guía de instalación"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "about",
+      "type": "section",
+      "label": {
+        "en": "Sources and limits",
+        "fr": "Sources et limites",
+        "de": "Quellen und Grenzen",
+        "es": "Fuentes y límites"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "Everything stays on your network: no account, no cloud. The distances are measured from the position of the decoder, else from your house in Gladys. Not for navigation or safety. Not affiliated with FlightAware or the authors of readsb and tar1090.",
+        "fr": "Tout reste sur votre réseau : ni compte, ni cloud. Les distances sont mesurées depuis la position du décodeur, sinon depuis votre maison dans Gladys. Ni pour la navigation, ni pour la sécurité. Non affiliée à FlightAware ni aux auteurs de readsb et tar1090.",
+        "de": "Alles bleibt in deinem Netzwerk: kein Konto, keine Cloud. Die Entfernungen werden ab der Position des Decoders gemessen, sonst ab deinem Haus in Gladys. Nicht für Navigation oder Sicherheit. Nicht mit FlightAware oder den Autoren von readsb und tar1090 verbunden.",
+        "es": "Todo queda en su red: sin cuenta ni nube. Las distancias se miden desde la posición del decodificador, si no desde su casa en Gladys. No apto para navegación ni seguridad. Sin afiliación con FlightAware ni con los autores de readsb y tar1090."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+      "links": [
+        {
+          "url": "https://github.com/wiedehopf/readsb/blob/dev/README-json.md",
+          "label": {
+            "en": "aircraft.json format (readsb)",
+            "fr": "Format d'aircraft.json (readsb)",
+            "de": "Format der aircraft.json (readsb)",
+            "es": "Formato de aircraft.json (readsb)"
+          }
+        },
+        {
+          "url": "https://github.com/wiedehopf/tar1090",
+          "label": {
+            "en": "tar1090",
+            "fr": "tar1090",
+            "de": "tar1090",
+            "es": "tar1090"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "url",
+      "type": "string",
+      "label": {
+        "en": "Receiver address",
+        "fr": "Adresse du récepteur",
+        "de": "Adresse des Empfängers",
+        "es": "Dirección del receptor"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "The page of your map, or the full address of its aircraft.json. Not localhost: the integration runs in its own container.",
+        "fr": "La page de votre carte, ou l'adresse complète de son aircraft.json. Pas localhost : l'intégration tourne dans son propre conteneur.",
+        "de": "Die Seite deiner Karte oder die vollständige Adresse ihrer aircraft.json. Nicht localhost: Die Integration läuft in einem eigenen Container.",
+        "es": "La página de su mapa, o la dirección completa de su aircraft.json. No localhost: la integración funciona en su propio contenedor."
+      },
+      "placeholder": {
+        "en": "http://192.168.1.20:8080",
+        "fr": "http://192.168.1.20:8080",
+        "de": "http://192.168.1.20:8080",
+        "es": "http://192.168.1.20:8080"
+      },
+      "required": true
+    },
+    {
+      "key": "radius",
+      "type": "select",
+      "label": {
+        "en": "Alert radius",
+        "fr": "Rayon d'alerte",
+        "de": "Alarmradius",
+        "es": "Radio de alerta"
+      },
+      "description": {
+        "en": "Around the receiver: the aircraft counted as nearby, and the radius of the trigger.",
+        "fr": "Autour du récepteur : les avions comptés comme proches, et le rayon du déclencheur.",
+        "de": "Rund um den Empfänger: die als nah gezählten Flugzeuge und der Radius des Auslösers.",
+        "es": "Alrededor del receptor: los aviones contados como cercanos y el radio del disparador."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "10",
+      "options": [
+        {
+          "value": "1",
+          "label": {
+            "en": "1 km",
+            "fr": "1 km",
+            "de": "1 km",
+            "es": "1 km"
+          }
+        },
+        {
+          "value": "2",
+          "label": {
+            "en": "2 km",
+            "fr": "2 km",
+            "de": "2 km",
+            "es": "2 km"
+          }
+        },
+        {
+          "value": "3",
+          "label": {
+            "en": "3 km",
+            "fr": "3 km",
+            "de": "3 km",
+            "es": "3 km"
+          }
+        },
+        {
+          "value": "5",
+          "label": {
+            "en": "5 km",
+            "fr": "5 km",
+            "de": "5 km",
+            "es": "5 km"
+          }
+        },
+        {
+          "value": "10",
+          "label": {
+            "en": "10 km",
+            "fr": "10 km",
+            "de": "10 km",
+            "es": "10 km"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "15 km",
+            "fr": "15 km",
+            "de": "15 km",
+            "es": "15 km"
+          }
+        },
+        {
+          "value": "20",
+          "label": {
+            "en": "20 km",
+            "fr": "20 km",
+            "de": "20 km",
+            "es": "20 km"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 km",
+            "fr": "30 km",
+            "de": "30 km",
+            "es": "30 km"
+          }
+        },
+        {
+          "value": "50",
+          "label": {
+            "en": "50 km",
+            "fr": "50 km",
+            "de": "50 km",
+            "es": "50 km"
+          }
+        }
+      ]
+    },
+    {
+      "key": "max_altitude",
+      "type": "select",
+      "label": {
+        "en": "Maximum altitude",
+        "fr": "Altitude maximale",
+        "de": "Maximale Höhe",
+        "es": "Altitud máxima"
+      },
+      "description": {
+        "en": "Aircraft flying higher are ignored by the nearby device, the trigger and the widget (airliners cruise around 35,000 ft).",
+        "fr": "Les avions plus hauts sont ignorés par l'appareil des avions proches, le déclencheur et le widget (les long-courriers volent vers 35 000 ft).",
+        "de": "Höher fliegende Flugzeuge werden vom Gerät der nahen Flugzeuge, vom Auslöser und vom Widget ignoriert (Linienflüge um 35.000 ft).",
+        "es": "Los aviones más altos se ignoran en el dispositivo de aviones cercanos, el disparador y el widget (los de línea vuelan a unos 35.000 ft)."
+      },
+      "required": false,
+      "default": "0",
+      "options": [
+        {
+          "value": "0",
+          "label": {
+            "en": "No limit",
+            "fr": "Sans limite",
+            "de": "Ohne Grenze",
+            "es": "Sin límite"
+          }
+        },
+        {
+          "value": "1000",
+          "label": {
+            "en": "1,000 ft (300 m)",
+            "fr": "1 000 ft (300 m)",
+            "de": "1.000 ft (300 m)",
+            "es": "1.000 ft (300 m)"
+          }
+        },
+        {
+          "value": "2000",
+          "label": {
+            "en": "2,000 ft (600 m)",
+            "fr": "2 000 ft (600 m)",
+            "de": "2.000 ft (600 m)",
+            "es": "2.000 ft (600 m)"
+          }
+        },
+        {
+          "value": "3000",
+          "label": {
+            "en": "3,000 ft (900 m)",
+            "fr": "3 000 ft (900 m)",
+            "de": "3.000 ft (900 m)",
+            "es": "3.000 ft (900 m)"
+          }
+        },
+        {
+          "value": "5000",
+          "label": {
+            "en": "5,000 ft (1,500 m)",
+            "fr": "5 000 ft (1 500 m)",
+            "de": "5.000 ft (1.500 m)",
+            "es": "5.000 ft (1.500 m)"
+          }
+        },
+        {
+          "value": "10000",
+          "label": {
+            "en": "10,000 ft (3,050 m)",
+            "fr": "10 000 ft (3 050 m)",
+            "de": "10.000 ft (3.050 m)",
+            "es": "10.000 ft (3.050 m)"
+          }
+        },
+        {
+          "value": "20000",
+          "label": {
+            "en": "20,000 ft (6,100 m)",
+            "fr": "20 000 ft (6 100 m)",
+            "de": "20.000 ft (6.100 m)",
+            "es": "20.000 ft (6.100 m)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "interval",
+      "type": "select",
+      "label": {
+        "en": "Read every",
+        "fr": "Lecture toutes les",
+        "de": "Lesen alle",
+        "es": "Leer cada"
+      },
+      "description": {
+        "en": "How often the integration reads the receiver. Only the values that change are sent to Gladys.",
+        "fr": "Fréquence de lecture du récepteur. Seules les valeurs qui changent sont envoyées à Gladys.",
+        "de": "Wie oft die Integration den Empfänger liest. Nur geänderte Werte gehen an Gladys.",
+        "es": "Frecuencia de lectura del receptor. Solo se envían a Gladys los valores que cambian."
+      },
+      "required": false,
+      "default": "10",
+      "options": [
+        {
+          "value": "5",
+          "label": {
+            "en": "5 seconds",
+            "fr": "5 secondes",
+            "de": "5 Sekunden",
+            "es": "5 segundos"
+          }
+        },
+        {
+          "value": "10",
+          "label": {
+            "en": "10 seconds",
+            "fr": "10 secondes",
+            "de": "10 Sekunden",
+            "es": "10 segundos"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "15 seconds",
+            "fr": "15 secondes",
+            "de": "15 Sekunden",
+            "es": "15 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "60 seconds",
+            "fr": "60 secondes",
+            "de": "60 Sekunden",
+            "es": "60 segundos"
+          }
+        }
+      ]
+    },
+    {
+      "key": "watchlist",
+      "type": "string",
+      "label": {
+        "en": "Watched aircraft",
+        "fr": "Avions surveillés",
+        "de": "Beobachtete Flugzeuge",
+        "es": "Aviones vigilados"
+      },
+      "description": {
+        "en": "Optional: callsigns, registrations or ICAO addresses, separated by commas. A trailing * matches the beginning (SAMU*). Fires the trigger as soon as the receiver hears one, at any distance.",
+        "fr": "Facultatif : indicatifs, immatriculations ou adresses OACI, séparés par des virgules. Un * final vaut pour le début (SAMU*). Déclenche la scène dès que le récepteur en entend un, à toute distance.",
+        "de": "Optional: Rufzeichen, Kennzeichen oder ICAO-Adressen, durch Kommas getrennt. Ein * am Ende passt auf den Anfang (SAMU*). Löst aus, sobald der Empfänger eines hört, in jeder Entfernung.",
+        "es": "Opcional: indicativos, matrículas o direcciones OACI, separados por comas. Un * final vale para el comienzo (SAMU*). Dispara en cuanto el receptor oye uno, a cualquier distancia."
+      },
+      "placeholder": {
+        "en": "F-GXYZ, SAMU*, 3C6DD2",
+        "fr": "F-GXYZ, SAMU*, 3C6DD2",
+        "de": "F-GXYZ, SAMU*, 3C6DD2",
+        "es": "F-GXYZ, SAMU*, 3C6DD2"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the texts",
+        "fr": "Langue des textes",
+        "de": "Sprache der Texte",
+        "es": "Idioma de los textos"
+      },
+      "description": {
+        "en": "Names of the features (at their creation) and texts sent to the scenes.",
+        "fr": "Noms des fonctionnalités (à leur création) et textes envoyés aux scènes.",
+        "de": "Namen der Funktionen (bei ihrer Erstellung) und Texte für die Szenen.",
+        "es": "Nombres de las funciones (al crearlas) y textos enviados a las escenas."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "check_now",
+      "label": {
+        "en": "Test the receiver",
+        "fr": "Tester le récepteur",
+        "de": "Empfänger testen",
+        "es": "Probar el receptor"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "aircraft_entered",
+      "label": {
+        "en": "ADS-B: aircraft in the radius",
+        "fr": "ADS-B : avion dans le rayon",
+        "de": "ADS-B: Flugzeug im Radius",
+        "es": "ADS-B: avión en el radio"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "An aircraft enters the alert radius, below the maximum altitude. Once per pass.",
+        "fr": "Un avion entre dans le rayon d'alerte, sous l'altitude maximale. Une fois par passage.",
+        "de": "Ein Flugzeug fliegt in den Alarmradius, unter der maximalen Höhe. Einmal pro Überflug.",
+        "es": "Un avión entra en el radio de alerta, por debajo de la altitud máxima. Una vez por paso."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
+          "key": "kind",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Kind of aircraft",
+            "fr": "Genre d'aéronef",
+            "de": "Art des Luftfahrzeugs",
+            "es": "Clase de aeronave"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "airplane",
+              "label": {
+                "en": "Airplane",
+                "fr": "Avion",
+                "de": "Flugzeug",
+                "es": "Avión"
+              }
+            },
+            {
+              "value": "helicopter",
+              "label": {
+                "en": "Helicopter",
+                "fr": "Hélicoptère",
+                "de": "Hubschrauber",
+                "es": "Helicóptero"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Glider, balloon, drone…",
+                "fr": "Planeur, ballon, drone…",
+                "de": "Segelflugzeug, Ballon, Drohne…",
+                "es": "Planeador, globo, dron…"
+              }
+            },
+            {
+              "value": "unknown",
+              "label": {
+                "en": "Unknown",
+                "fr": "Inconnu",
+                "de": "Unbekannt",
+                "es": "Desconocido"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "label",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Aircraft (callsign, else registration)",
+            "fr": "Avion (indicatif, sinon immatriculation)",
+            "de": "Flugzeug (Rufzeichen, sonst Kennzeichen)",
+            "es": "Avión (indicativo, si no matrícula)"
+          }
+        },
+        {
+          "key": "callsign",
+          "type": "string",
+          "label": {
+            "en": "Callsign",
+            "fr": "Indicatif",
+            "de": "Rufzeichen",
+            "es": "Indicativo"
+          }
+        },
+        {
+          "key": "registration",
+          "type": "string",
+          "label": {
+            "en": "Registration",
+            "fr": "Immatriculation",
+            "de": "Kennzeichen",
+            "es": "Matrícula"
+          }
+        },
+        {
+          "key": "type_code",
+          "type": "string",
+          "label": {
+            "en": "Aircraft type (ICAO code)",
+            "fr": "Type d'appareil (code OACI)",
+            "de": "Flugzeugtyp (ICAO-Code)",
+            "es": "Tipo de aeronave (código OACI)"
+          }
+        },
+        {
+          "key": "hex",
+          "type": "string",
+          "label": {
+            "en": "ICAO address (hex)",
+            "fr": "Adresse OACI (hex)",
+            "de": "ICAO-Adresse (hex)",
+            "es": "Dirección OACI (hex)"
+          }
+        },
+        {
+          "key": "kind",
+          "type": "string",
+          "label": {
+            "en": "Kind (airplane, helicopter, other, unknown)",
+            "fr": "Genre (airplane, helicopter, other, unknown)",
+            "de": "Art (airplane, helicopter, other, unknown)",
+            "es": "Clase (airplane, helicopter, other, unknown)"
+          }
+        },
+        {
+          "key": "distance_km",
+          "type": "number",
+          "label": {
+            "en": "Distance (km)",
+            "fr": "Distance (km)",
+            "de": "Entfernung (km)",
+            "es": "Distancia (km)"
+          }
+        },
+        {
+          "key": "altitude_ft",
+          "type": "number",
+          "label": {
+            "en": "Altitude (ft)",
+            "fr": "Altitude (ft)",
+            "de": "Höhe (ft)",
+            "es": "Altitud (ft)"
+          }
+        },
+        {
+          "key": "speed_kmh",
+          "type": "number",
+          "label": {
+            "en": "Ground speed (km/h)",
+            "fr": "Vitesse sol (km/h)",
+            "de": "Geschwindigkeit über Grund (km/h)",
+            "es": "Velocidad respecto al suelo (km/h)"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary",
+            "fr": "Résumé",
+            "de": "Zusammenfassung",
+            "es": "Resumen"
+          }
+        },
+        {
+          "key": "watched",
+          "type": "boolean",
+          "label": {
+            "en": "In the watch list",
+            "fr": "Dans la liste surveillée",
+            "de": "In der Beobachtungsliste",
+            "es": "En la lista vigilada"
+          }
+        }
+      ]
+    },
+    {
+      "key": "watched_aircraft_seen",
+      "label": {
+        "en": "ADS-B: watched aircraft heard",
+        "fr": "ADS-B : avion surveillé capté",
+        "de": "ADS-B: beobachtetes Flugzeug empfangen",
+        "es": "ADS-B: avión vigilado captado"
+      },
+      "description": {
+        "en": "The receiver hears an aircraft of the watch list, at any distance. Again after 10 minutes without it.",
+        "fr": "Le récepteur capte un avion de la liste surveillée, à toute distance. À nouveau après 10 minutes sans lui.",
+        "de": "Der Empfänger hört ein Flugzeug der Beobachtungsliste, in jeder Entfernung. Erneut nach 10 Minuten ohne es.",
+        "es": "El receptor capta un avión de la lista vigilada, a cualquier distancia. De nuevo tras 10 minutos sin él."
+      },
+      "fields": [
+        {
+          "key": "entry",
+          "type": "string",
+          "label": {
+            "en": "Entry of the list (optional)",
+            "fr": "Entrée de la liste (facultatif)",
+            "de": "Eintrag der Liste (optional)",
+            "es": "Entrada de la lista (opcional)"
+          },
+          "description": {
+            "en": "As typed in the configuration, in capitals: F-GXYZ, SAMU*…",
+            "fr": "Comme dans la configuration, en majuscules : F-GXYZ, SAMU*…",
+            "de": "Wie in der Konfiguration, in Großbuchstaben: F-GXYZ, SAMU*…",
+            "es": "Como en la configuración, en mayúsculas: F-GXYZ, SAMU*…"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "label",
+          "type": "string",
+          "label": {
+            "en": "Aircraft (callsign, else registration)",
+            "fr": "Avion (indicatif, sinon immatriculation)",
+            "de": "Flugzeug (Rufzeichen, sonst Kennzeichen)",
+            "es": "Avión (indicativo, si no matrícula)"
+          }
+        },
+        {
+          "key": "callsign",
+          "type": "string",
+          "label": {
+            "en": "Callsign",
+            "fr": "Indicatif",
+            "de": "Rufzeichen",
+            "es": "Indicativo"
+          }
+        },
+        {
+          "key": "registration",
+          "type": "string",
+          "label": {
+            "en": "Registration",
+            "fr": "Immatriculation",
+            "de": "Kennzeichen",
+            "es": "Matrícula"
+          }
+        },
+        {
+          "key": "type_code",
+          "type": "string",
+          "label": {
+            "en": "Aircraft type (ICAO code)",
+            "fr": "Type d'appareil (code OACI)",
+            "de": "Flugzeugtyp (ICAO-Code)",
+            "es": "Tipo de aeronave (código OACI)"
+          }
+        },
+        {
+          "key": "hex",
+          "type": "string",
+          "label": {
+            "en": "ICAO address (hex)",
+            "fr": "Adresse OACI (hex)",
+            "de": "ICAO-Adresse (hex)",
+            "es": "Dirección OACI (hex)"
+          }
+        },
+        {
+          "key": "kind",
+          "type": "string",
+          "label": {
+            "en": "Kind (airplane, helicopter, other, unknown)",
+            "fr": "Genre (airplane, helicopter, other, unknown)",
+            "de": "Art (airplane, helicopter, other, unknown)",
+            "es": "Clase (airplane, helicopter, other, unknown)"
+          }
+        },
+        {
+          "key": "distance_km",
+          "type": "number",
+          "label": {
+            "en": "Distance (km)",
+            "fr": "Distance (km)",
+            "de": "Entfernung (km)",
+            "es": "Distancia (km)"
+          }
+        },
+        {
+          "key": "altitude_ft",
+          "type": "number",
+          "label": {
+            "en": "Altitude (ft)",
+            "fr": "Altitude (ft)",
+            "de": "Höhe (ft)",
+            "es": "Altitud (ft)"
+          }
+        },
+        {
+          "key": "speed_kmh",
+          "type": "number",
+          "label": {
+            "en": "Ground speed (km/h)",
+            "fr": "Vitesse sol (km/h)",
+            "de": "Geschwindigkeit über Grund (km/h)",
+            "es": "Velocidad respecto al suelo (km/h)"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary",
+            "fr": "Résumé",
+            "de": "Zusammenfassung",
+            "es": "Resumen"
+          }
+        },
+        {
+          "key": "entry",
+          "type": "string",
+          "label": {
+            "en": "Entry of the list",
+            "fr": "Entrée de la liste",
+            "de": "Eintrag der Liste",
+            "es": "Entrada de la lista"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "read_aircraft",
+      "label": {
+        "en": "ADS-B: read the aircraft around",
+        "fr": "ADS-B : lire les avions alentour",
+        "de": "ADS-B: Flugzeuge in der Nähe lesen",
+        "es": "ADS-B: leer los aviones cercanos"
       },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
+      "description": {
+        "en": "The aircraft in the alert radius and the nearest one, as one sentence to send by message or read aloud.",
+        "fr": "Les avions dans le rayon d'alerte et le plus proche, en une phrase à envoyer par message ou à lire à voix haute.",
+        "de": "Die Flugzeuge im Alarmradius und das nächste, als ein Satz zum Senden per Nachricht oder zum Vorlesen.",
+        "es": "Los aviones en el radio de alerta y el más cercano, en una frase para enviar por mensaje o leer en voz alta."
+      },
+      "timeout_seconds": 30,
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Aircraft, in one sentence",
+            "fr": "Avions, en une phrase",
+            "de": "Flugzeuge, in einem Satz",
+            "es": "Aviones, en una frase"
+          }
+        },
+        {
+          "key": "count",
+          "type": "number",
+          "label": {
+            "en": "Aircraft in the radius",
+            "fr": "Avions dans le rayon",
+            "de": "Flugzeuge im Radius",
+            "es": "Aviones en el radio"
+          }
+        },
+        {
+          "key": "nearest",
+          "type": "string",
+          "label": {
+            "en": "Nearest aircraft",
+            "fr": "Avion le plus proche",
+            "de": "Nächstes Flugzeug",
+            "es": "Avión más cercano"
+          }
+        },
+        {
+          "key": "nearest_distance_km",
+          "type": "number",
+          "label": {
+            "en": "Distance of the nearest (km)",
+            "fr": "Distance du plus proche (km)",
+            "de": "Entfernung des nächsten (km)",
+            "es": "Distancia del más cercano (km)"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "aircraft",
+      "label": {
+        "en": "Aircraft nearby",
+        "fr": "Avions à proximité",
+        "de": "Flugzeuge in der Nähe",
+        "es": "Aviones cercanos"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "The aircraft your receiver hears nearby, nearest first, with distance and altitude.",
+        "fr": "Les avions captés près de chez vous, du plus proche au plus lointain, avec distance et altitude.",
+        "de": "Die Flugzeuge, die dein Empfänger in der Nähe hört, nächstes zuerst, mit Entfernung und Höhe.",
+        "es": "Los aviones que su receptor capta cerca, del más cercano al más lejano, con distancia y altitud."
+      },
+      "icon": "navigation",
+      "settings": [
+        {
+          "key": "scope",
+          "type": "select",
+          "label": {
+            "en": "Aircraft listed",
+            "fr": "Avions listés",
+            "de": "Angezeigte Flugzeuge",
+            "es": "Aviones mostrados"
+          },
+          "required": false,
+          "default": "radius",
+          "options": [
+            {
+              "value": "radius",
+              "label": {
+                "en": "In the alert radius",
+                "fr": "Dans le rayon d'alerte",
+                "de": "Im Alarmradius",
+                "es": "En el radio de alerta"
+              }
+            },
+            {
+              "value": "all",
+              "label": {
+                "en": "The nearest, any distance",
+                "fr": "Les plus proches, toute distance",
+                "de": "Die nächsten, jede Entfernung",
+                "es": "Los más cercanos, cualquier distancia"
+              }
+            }
+          ]
+        },
+        {
+          "key": "show_receiver",
+          "type": "boolean",
+          "label": {
+            "en": "Show the receiver line",
+            "fr": "Afficher la ligne du récepteur",
+            "de": "Zeile des Empfängers zeigen",
+            "es": "Mostrar la línea del receptor"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }

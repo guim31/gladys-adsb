@@ -1,8 +1,8 @@
 {
-  "name": "gladys-integration-template-js",
+  "name": "gladys-adsb",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Gladys Assistant integration for your own ADS-B receiver (dump1090-fa, readsb, tar1090).",
   "type": "module",
   "main": "index.js",
   "scripts": {

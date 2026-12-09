@@ -1,45 +1,116 @@
 // -----------------------------------------------------------------------------
-// Integration configuration.
+// Integration configuration: defaults (they mirror the `default` values of the
+// manifest `config_schema`, see test/manifest.test.js) and normalization, so
+// the rest of the code never deals with strings, blanks or `undefined`.
 //
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// Select values are strings in the manifest (stored by Gladys as typed); the
+// normalized config holds numbers.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+export const LANGUAGES = ['en', 'fr', 'de', 'es'];
+
+// Alert radius around the receiver, in km.
+export const RADII = ['1', '2', '3', '5', '10', '15', '20', '30', '50'];
+// Altitude ceiling of the "nearby" aircraft, in feet ('0': no ceiling).
+export const MAX_ALTITUDES = ['0', '1000', '2000', '3000', '5000', '10000', '20000'];
+// Seconds between two reads of aircraft.json.
+export const INTERVALS = ['5', '10', '15', '30', '60'];
+
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  url: '',
+  radius: '10',
+  max_altitude: '0',
+  interval: '10',
+  watchlist: '',
+  language: 'fr',
 };
 
+// At most this many entries in the watch list.
+export const MAX_WATCHED = 50;
+
+const pick = (value, allowed, fallback) =>
+  allowed.includes(String(value)) ? Number(value) : Number(fallback);
+
 /**
- * Merge the user config with the defaults.
- * @param {Record<string, unknown>} raw config returned by the SDK
+ * The receiver address typed by the user: a base URL (the auto-detection tries
+ * the usual paths below it) or the full URL of an aircraft.json file. The
+ * scheme defaults to http; credentials in the URL become a Basic header (fetch
+ * refuses a URL holding them). Returns null when it is not a usable URL.
+ */
+export function parseReceiverUrl(value) {
+  let text = String(value ?? '').trim();
+  if (text === '') {
+    return null;
+  }
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
+    text = `http://${text}`;
+  }
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || url.hostname === '') {
+    return null;
+  }
+  const decode = (text) => {
+    try {
+      return decodeURIComponent(text);
+    } catch {
+      // A stray % in a password: taken as typed.
+      return text;
+    }
+  };
+  const authorization =
+    url.username || url.password
+      ? `Basic ${Buffer.from(`${decode(url.username)}:${decode(url.password)}`).toString('base64')}`
+      : null;
+  url.username = '';
+  url.password = '';
+  url.hash = '';
+  url.search = '';
+  const explicit = /\.json$/i.test(url.pathname);
+  if (!explicit && !url.pathname.endsWith('/')) {
+    url.pathname = `${url.pathname}/`;
+  }
+  return {
+    base: url.href,
+    // The address shown in the logs and the messages: never the credentials.
+    display: url.href,
+    explicit,
+    authorization,
+  };
+}
+
+/**
+ * The watch list: ICAO addresses (hex), callsigns or registrations, separated
+ * by commas, semicolons or spaces, compared in capitals. A trailing `*` matches
+ * a prefix of the callsign or the registration (`SAMU*`).
+ */
+export function parseWatchlist(value) {
+  const entries = String(value ?? '')
+    .toUpperCase()
+    .split(/[\s,;]+/)
+    .map((entry) => entry.trim())
+    .filter((entry) => /^[A-Z0-9~-]{2,10}\*?$/.test(entry));
+  return [...new Set(entries)].slice(0, MAX_WATCHED);
+}
+
+/**
+ * @param {Record<string, unknown>} raw the configuration returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const receiver = parseReceiverUrl(source.url);
   return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    receiver,
+    // Something was typed but is not a URL: said in the status.
+    invalidUrl: receiver === null && String(source.url ?? '').trim() !== '',
+    radiusKm: pick(source.radius, RADII, DEFAULT_CONFIG.radius),
+    maxAltitudeFt: pick(source.max_altitude, MAX_ALTITUDES, DEFAULT_CONFIG.max_altitude),
+    intervalMs: pick(source.interval, INTERVALS, DEFAULT_CONFIG.interval) * 1000,
+    watchlist: parseWatchlist(source.watchlist),
+    language: LANGUAGES.includes(source.language) ? source.language : DEFAULT_CONFIG.language,
   };
 }

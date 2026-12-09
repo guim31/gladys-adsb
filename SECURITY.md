@@ -30,6 +30,14 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration needs no account. Its only network traffic goes to the
+receiver address you configure, on your network (HTTP GET of `aircraft.json`
+and `receiver.json`). When that address holds a user name and a password, they
+are kept in the configuration of Gladys, sent as a Basic authorization header,
+and never written to the logs. It reads the location of your house in Gladys
+(the `location` access) only when the decoder gives no position; coordinates
+never reach the logs. It stores nothing under `/data`.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the decoders the integration reads.

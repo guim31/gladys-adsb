@@ -31,16 +31,19 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only: registerHandlers, then connect()
+src/app.js                        registers every handler (also used by the tests)
+src/monitor.js                    reads the receiver on its own timer, states, triggers, status
+src/adsb.js                       aircraft.json / receiver.json client, path auto-detection, parsing
+src/device.js                     the two devices ("ADS-B receiver", "Nearby aircraft")
+src/actions.js                    check_now (configuration) and read_aircraft (scene)
+src/widgets.js                    the `aircraft` dashboard widget
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+src/messages.js                   texts in four languages, ActionFailure
+src/geo.js                        haversine distance
+gladys-assistant-integration.json manifest: name, config_schema, actions, triggers, widget...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (mandatory)
+test/                             node --test, against the SDK's fake Gladys and a fake receiver
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +262,32 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Intégration ADS-B (aircraft.json)
+
+- **Format** : `aircraft.json` de readsb (wiedehopf, `README-json.md`) et de dump1090-fa
+  (`README-json.md`) : `now` (secondes, flottant), `messages` (total depuis le démarrage),
+  `aircraft[]` avec `hex` (`~` devant une adresse non OACI, TIS-B), `flight` complété d'espaces,
+  `alt_baro` en pieds **ou la chaîne `"ground"`**, `gs` en nœuds, `lat`/`lon`, `seen_pos` et `seen`
+  en secondes, `category` (A1-A7, B*, C*), `squawk`, et chez readsb `r`/`t` (base d'avions) et
+  `r_dst` en **milles nautiques**. Un avion vu il y a plus de 60 s est ignoré, une position de plus
+  de 60 s aussi. `receiver.json` porte `lat`/`lon` quand le décodeur connaît son emplacement
+  (dump1090-fa les arrondit à 2 décimales, environ 1 km).
+- **Chemins** : `data/aircraft.json` (readsb/tar1090/ultrafeeder à la racine, dump1090-fa sur
+  8080), `tar1090/`, `skyaware/`, `dump1090-fa/`, `dump1090/`. Ultrafeeder ne sert **pas**
+  `tar1090/data/…`. Un 404 ou un JSON invalide après découverte relance la découverte.
+- **Débit** : messages/s = delta de `messages` sur delta de `now`, entre deux lectures ; rien à la
+  première lecture ni après un redémarrage du décodeur (delta négatif).
+- **Décodeur figé** : le serveur web peut servir un `aircraft.json` dont `now` ne bouge plus (le
+  décodeur est arrêté) : après 60 s sans changement, statut « ne change plus ».
+- **Identifiants dans l'URL** : `fetch` de Node refuse une URL avec `user:pass@` ; ils deviennent
+  un en-tête Basic et l'URL affichée n'en garde rien.
+- Le français groupe les milliers avec une espace fine insécable (U+202F) via `Intl.NumberFormat` :
+  les tests l'écrivent `\u202f`.
+- **Test réel** (09/12/2026) : image `ghcr.io/sdr-enthusiasts/docker-adsb-ultrafeeder` (readsb
+  3.16 + tar1090) sur un réseau `gladys-test-adsb`, alimentée en trames DF17 synthétiques
+  (identification, positions CPR paires/impaires, vitesse) sur son port AVR 30001 par un petit
+  script Node ; l'image de l'intégration, verrouillée comme dans le bac à sable, l'a lue par
+  `http://gladys-test-adsb-readsb/`. Les fixtures `test/fixtures/readsb/` viennent de ce montage.
+- Recouvrement : `LM1LC3N7/gladys-aircraft` (agrégateurs en ligne, et un récepteur local en option)
+  existe au store ; celle-ci se concentre sur le récepteur (santé, portée, liste surveillée).

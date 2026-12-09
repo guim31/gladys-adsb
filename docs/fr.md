@@ -1,67 +1,178 @@
-# Template de démonstration
+# Récepteur ADS-B
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Fait entrer dans Gladys les avions que capte votre propre récepteur ADS-B :
+combien d'avions il suit, jusqu'où il porte, les avions qui volent près de
+chez vous, un déclencheur de scène quand l'un d'eux entre dans votre rayon
+d'alerte ou qu'un avion surveillé apparaît, et un widget de tableau de bord.
+
+L'intégration lit le fichier `aircraft.json` qu'écrivent tous les décodeurs
+courants : dump1090-fa (FlightAware PiAware), readsb et tar1090 (adsb.im,
+ultrafeeder, images de partage ADSB.lol et ADS-B Exchange),
+dump1090-mutability. Tout reste sur votre réseau : ni compte, ni service
+cloud.
+
+Testée avec un vrai readsb alimenté par des trames de test synthétiques, pas
+encore avec une vraie antenne : retours bienvenus sur le forum.
 
 ## Ce que vous obtenez
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+- Un appareil **Récepteur ADS-B** : avions suivis, avions avec position,
+  messages par seconde, et distance de l'avion le plus lointain capté en ce
+  moment.
+- Un appareil **Avions à proximité** : le nombre d'avions dans votre rayon
+  d'alerte, et la distance, l'altitude et l'indicatif de l'avion le plus
+  proche.
+- Deux déclencheurs de scène : un avion entre dans le rayon d'alerte ; un
+  avion de votre liste surveillée est capté.
+- Une action de scène qui résume les avions alentour en une phrase, à envoyer
+  par message ou à lire à voix haute.
+- Un widget de tableau de bord qui liste les avions proches, du plus proche
+  au plus lointain.
+
+## Prérequis
+
+- Gladys Assistant 5.1 ou plus récent.
+- Un récepteur ADS-B qui fonctionne (une clé RTL-SDR et une antenne, par
+  exemple) avec l'un des décodeurs ci-dessus, et sa carte web joignable depuis
+  la machine de Gladys. Ouvrez d'abord la carte dans un navigateur : si vous y
+  voyez les avions, l'intégration peut les lire.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+### Réglages
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+| Réglage              | Défaut      | Rôle                                                                                                                                     |
+| -------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Adresse du récepteur | —           | L'adresse de votre page de carte (`http://192.168.1.20:8080`, `http://piaware.local/skyaware`) ou l'adresse complète de `aircraft.json`. |
+| Rayon d'alerte       | 10 km       | Les avions comptés comme proches, et le rayon du déclencheur.                                                                            |
+| Altitude maximale    | Sans limite | Les avions plus hauts sont ignorés par l'appareil des avions proches, le déclencheur et le widget.                                       |
+| Lecture toutes les   | 10 s        | Fréquence de lecture du récepteur. Seules les valeurs qui changent sont envoyées à Gladys.                                               |
+| Avions surveillés    | vide        | Indicatifs, immatriculations ou adresses OACI, séparés par des virgules. `SAMU*` vaut pour tous les indicatifs qui commencent par SAMU.  |
+| Langue des textes    | Français    | Noms des fonctionnalités (à leur création) et textes envoyés aux scènes.                                                                 |
 
-## Actions
+Enregistrez, vérifiez le statut en haut de la page, puis créez les deux
+appareils dans l'onglet **Découverte**. Le bouton **Tester le récepteur** lit
+le récepteur aussitôt et dit ce qu'il a trouvé.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+### L'adresse du récepteur
 
-## Scènes
+Sous l'adresse donnée, l'intégration essaie les chemins qu'utilisent les
+décodeurs : `data/aircraft.json` (readsb, tar1090, dump1090-fa sur le port
+8080), `tar1090/data/aircraft.json`, `skyaware/data/aircraft.json`,
+`dump1090-fa/data/aircraft.json` et `dump1090/data/aircraft.json`. Si aucun ne
+répond, donnez l'adresse complète du fichier.
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+L'intégration tourne dans son propre conteneur : `localhost` désigne le
+conteneur lui-même, pas la machine de Gladys. Utilisez l'adresse réseau du
+récepteur, même s'il tourne sur la même machine que Gladys. Une carte protégée
+par mot de passe fonctionne avec `http://utilisateur:motdepasse@adresse` : le
+mot de passe part dans un en-tête et n'est jamais écrit dans les logs.
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+Les distances sont mesurées depuis la position écrite par le décodeur dans son
+`receiver.json` (renseignée quand vous avez configuré son emplacement), sinon
+depuis votre maison dans Gladys (l'intégration demande pour cela l'accès à la
+localisation). Sans l'une ni l'autre, seuls les compteurs du récepteur sont
+publiés.
 
-## Tableau de bord
+## Appareils
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+**Récepteur ADS-B**
+
+| Fonctionnalité         | Rôle                                                            |
+| ---------------------- | --------------------------------------------------------------- |
+| Avions suivis          | Avions captés dans la dernière minute.                          |
+| Avions avec position   | Ceux d'entre eux qui ont envoyé une position dans la minute.    |
+| Messages par seconde   | Messages décodés par seconde (à partir de la deuxième lecture). |
+| Avion le plus lointain | Distance de l'avion le plus lointain avec position, en km.      |
+
+**Avions à proximité** (sous l'altitude maximale)
+
+| Fonctionnalité                     | Rôle                                                              |
+| ---------------------------------- | ----------------------------------------------------------------- |
+| Avions dans le rayon               | Avions dans le rayon d'alerte.                                    |
+| Distance de l'avion le plus proche | Distance horizontale de l'avion le plus proche, en km.            |
+| Altitude de l'avion le plus proche | Son altitude barométrique, en pieds (0 au sol).                   |
+| Avion le plus proche               | Son indicatif, sinon son immatriculation, sinon son adresse OACI. |
+
+Quand aucun avion n'a de position, « Avion le plus proche » indique « Aucun »
+et la distance et l'altitude gardent leur dernière valeur. Les valeurs de
+l'avion le plus proche changent à chaque lecture : elles ne sont pas gardées
+dans l'historique.
+
+## Widget du tableau de bord
+
+**Avions à proximité** : le nombre d'avions dans le rayon d'alerte, puis
+jusqu'à 8 avions, du plus proche au plus lointain, avec distance, altitude,
+vitesse et type. Un code transpondeur d'urgence (7500, 7600, 7700) s'affiche
+en rouge. Touchez un avion pour ses détails et un lien vers la carte ADS-B
+Exchange. Réglages : lister les avions du rayon ou les plus proches à toute
+distance, et afficher ou masquer la ligne du récepteur.
+
+## Déclencheurs de scène
+
+**ADS-B : avion dans le rayon** : un avion entre dans le rayon d'alerte, sous
+l'altitude maximale. Une fois par passage : le même avion ne redéclenche
+qu'après deux minutes hors du rayon. Filtre : le genre d'aéronef (avion,
+hélicoptère, autre, inconnu).
+
+**ADS-B : avion surveillé capté** : le récepteur capte un avion de la liste
+surveillée, à toute distance, même sans position. À nouveau après 10 minutes
+sans lui. Filtre : l'entrée de la liste, comme dans la configuration, en
+majuscules.
+
+Variables des deux : avion, indicatif, immatriculation, type, adresse OACI,
+genre, distance (km), altitude (ft), vitesse sol (km/h), résumé ; et « dans la
+liste surveillée » ou l'entrée de la liste. L'immatriculation et le type ne
+sont connus que si le décodeur a une base d'avions (tar1090, readsb).
+
+Les avions déjà là au démarrage de l'intégration ou à l'enregistrement de la
+configuration ne déclenchent rien.
+
+## Action de scène
+
+**ADS-B : lire les avions alentour** donne `text` (« 3 avions à moins de
+10 km. Le plus proche : AFR61AB, à 3,6 km et 3 500 ft. »), `count`, `nearest`
+et `nearest_distance_km`. Elle échoue, avec la raison, quand le récepteur ne
+répond pas ou que sa position est inconnue.
+
+## Exemples de scènes
+
+- Un hélicoptère entre dans le rayon sous 1 000 ft → envoyer
+  « {{triggerEvent.data.summary}} » sur Telegram.
+- Un indicatif surveillé `SAMU*` est capté → allumer une lampe.
+- Chaque matin → lire les avions alentour et envoyer le texte.
+- « Messages par seconde » à 0 pendant 10 minutes → votre récepteur mérite un
+  coup d'œil.
+
+## Données, vie privée et charge
+
+L'intégration ne parle qu'à votre récepteur, sur votre réseau. Elle lit un
+petit fichier JSON à chaque lecture ; le décodeur l'écrit de toute façon
+chaque seconde. Elle ne garde rien sur disque, et n'écrit jamais de
+coordonnées ni de mot de passe dans ses logs. Le lien ADS-B Exchange du
+widget ne s'ouvre que si vous le touchez.
+
+À chaque lecture, seules les valeurs qui ont changé partent vers Gladys :
+environ 5 à 10 états par lecture, loin des 300 par minute que Gladys accepte.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **« Le récepteur ne répond pas »** : ouvrez l'adresse dans un navigateur sur
+  un autre appareil ; vérifiez que ce n'est pas `localhost` ; vérifiez le port.
+- **« Aucun aircraft.json à cette adresse »** : donnez l'adresse complète du
+  fichier, par exemple `http://192.168.1.20/tar1090/data/aircraft.json`.
+- **« Les données du récepteur ne changent plus »** : le serveur web répond
+  mais le décodeur s'est arrêté (clé USB débranchée, service arrêté).
+- **« Position inconnue »** : indiquez l'emplacement du décodeur, ou la
+  position de votre maison dans Gladys (Paramètres, Maisons).
+- Lancez l'intégration avec `LOG_LEVEL=debug` pour voir chaque lecture.
+
+## Limites
+
+- Seulement les positions ADS-B et MLAT que capte votre récepteur : un avion
+  sans transpondeur, ou caché par le relief, n'est pas vu.
+- La distance est mesurée au sol, pas jusqu'à l'avion dans le ciel.
+- Ni pour la navigation, ni pour la sécurité : une alerte peut arriver en
+  retard, ou pas du tout.
+- Non affiliée à FlightAware, à ADS-B Exchange ni aux auteurs de readsb,
+  dump1090 et tar1090.

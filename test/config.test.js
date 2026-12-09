@@ -1,33 +1,95 @@
+// -----------------------------------------------------------------------------
+// Normalization of the configuration: the receiver address typed by hand, the
+// watch list, and what happens to values the manifest does not offer.
+// -----------------------------------------------------------------------------
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeConfig, DEFAULT_CONFIG } from '../src/config.js';
+import {
+  DEFAULT_CONFIG,
+  MAX_WATCHED,
+  normalizeConfig,
+  parseReceiverUrl,
+  parseWatchlist,
+} from '../src/config.js';
 
-test('normalizeConfig returns the defaults when called with no argument', () => {
-  assert.deepEqual(normalizeConfig(), DEFAULT_CONFIG);
+test('the defaults: no receiver yet, 10 km, no ceiling, every 10 s, French', () => {
+  assert.deepEqual(normalizeConfig(DEFAULT_CONFIG), {
+    receiver: null,
+    invalidUrl: false,
+    radiusKm: 10,
+    maxAltitudeFt: 0,
+    intervalMs: 10000,
+    watchlist: [],
+    language: 'fr',
+  });
+  assert.deepEqual(normalizeConfig(undefined), normalizeConfig(DEFAULT_CONFIG));
 });
 
-test('normalizeConfig keeps user values over the defaults', () => {
-  const config = normalizeConfig({ latitude: 45.5, longitude: -73.6, unit: 'fahrenheit' });
-  assert.equal(config.latitude, 45.5);
-  assert.equal(config.longitude, -73.6);
-  assert.equal(config.unit, 'fahrenheit');
+test('the receiver address: scheme added, base kept with a trailing slash', () => {
+  assert.deepEqual(parseReceiverUrl(' 192.0.2.10:8080 '), {
+    base: 'http://192.0.2.10:8080/',
+    display: 'http://192.0.2.10:8080/',
+    explicit: false,
+    authorization: null,
+  });
+  assert.equal(
+    parseReceiverUrl('http://piaware.local/skyaware').base,
+    'http://piaware.local/skyaware/',
+  );
+  assert.equal(
+    parseReceiverUrl('https://adsb.example/tar1090/?foo#bar').base,
+    'https://adsb.example/tar1090/',
+  );
 });
 
-test('normalizeConfig coerces numeric strings coming from a form', () => {
-  const config = normalizeConfig({ latitude: '48.8', longitude: '2.3', poll_frequency: '600' });
-  assert.equal(config.latitude, 48.8);
-  assert.equal(config.longitude, 2.3);
-  assert.equal(config.poll_frequency, 600);
-  assert.equal(typeof config.poll_frequency, 'number');
+test('a full address of aircraft.json is used as is', () => {
+  const receiver = parseReceiverUrl('http://192.0.2.10/dump1090/data/aircraft.json');
+  assert.equal(receiver.explicit, true);
+  assert.equal(receiver.base, 'http://192.0.2.10/dump1090/data/aircraft.json');
 });
 
-test('normalizeConfig falls back to the default for a missing numeric field', () => {
-  const config = normalizeConfig({ unit: 'celsius' });
-  assert.equal(config.poll_frequency, DEFAULT_CONFIG.poll_frequency);
+test('credentials in the address become a Basic header, never shown', () => {
+  const receiver = parseReceiverUrl('http://pi:s%40cret@192.0.2.10/tar1090');
+  assert.equal(receiver.authorization, `Basic ${Buffer.from('pi:s@cret').toString('base64')}`);
+  assert.equal(receiver.base, 'http://192.0.2.10/tar1090/');
+  assert.doesNotMatch(receiver.display, /cret|pi:/);
 });
 
-test('GLADYS_PREFER_LOCAL defaults to true and only an explicit false disables it', () => {
-  assert.equal(normalizeConfig().GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: true }).GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: false }).GLADYS_PREFER_LOCAL, false);
+test('not a receiver address: invalid, said in the status', () => {
+  for (const value of ['ftp://192.0.2.10', 'http://', 'http://exa mple']) {
+    assert.equal(parseReceiverUrl(value), null, value);
+  }
+  assert.equal(normalizeConfig({ url: 'ftp://192.0.2.10' }).invalidUrl, true);
+  assert.equal(normalizeConfig({ url: '  ' }).invalidUrl, false);
+});
+
+test('the watch list: capitals, any separator, prefixes, no duplicates, bounded', () => {
+  assert.deepEqual(parseWatchlist('f-gxyz, samu*;3c6dd2  F-GXYZ ,,x'), [
+    'F-GXYZ',
+    'SAMU*',
+    '3C6DD2',
+  ]);
+  assert.deepEqual(parseWatchlist(''), []);
+  assert.deepEqual(parseWatchlist('A*B, ***'), []);
+  const many = Array.from({ length: 80 }, (_, i) => `AB${i}`).join(',');
+  assert.equal(parseWatchlist(many).length, MAX_WATCHED);
+});
+
+test('values the manifest does not offer fall back on the defaults', () => {
+  const config = normalizeConfig({ radius: '7', max_altitude: 'x', interval: '1', language: 'it' });
+  assert.equal(config.radiusKm, 10);
+  assert.equal(config.maxAltitudeFt, 0);
+  assert.equal(config.intervalMs, 10000);
+  assert.equal(config.language, 'fr');
+  const set = normalizeConfig({
+    radius: '2',
+    max_altitude: '5000',
+    interval: '60',
+    language: 'de',
+  });
+  assert.deepEqual(
+    [set.radiusKm, set.maxAltitudeFt, set.intervalMs, set.language],
+    [2, 5000, 60000, 'de'],
+  );
 });

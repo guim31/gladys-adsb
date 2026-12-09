@@ -1,77 +1,94 @@
+// -----------------------------------------------------------------------------
+// The `aircraft` widget: valid content for the core in every state, the
+// settings, and the emergency badge.
+// -----------------------------------------------------------------------------
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { WIDGET_KEY } from '../src/monitor.js';
+import { createReceiver, createWorld } from './helpers/world.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+async function world(t, options = {}) {
+  const w = await createWorld(options);
+  t.after(() => w.app.stop());
+  return w;
+}
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+async function content(w, request = {}) {
+  const ack = await w.fake.widgetGet(WIDGET_KEY, { language: 'fr', settings: {}, ...request });
+  assert.equal(ack.success, true);
+  const value = ack.data.content;
+  assert.deepEqual(validateWidgetContent(value), []);
+  return value;
+}
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
-
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
-  }
-});
-
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+test('the aircraft in the radius, nearest first, and the receiver line', async (t) => {
+  const w = await world(t);
+  const { ttl_seconds: ttl, components } = await content(w);
+  assert.equal(ttl, 10);
+  assert.deepEqual(
+    components.map((component) => component.type),
+    ['text', 'card-list', 'text'],
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
+  assert.equal(components[0].text, '3 avions à moins de 10 km');
+  assert.deepEqual(
+    components[1].items.map((item) => item.title),
+    ['DLH9TK', 'SAMU31', 'AFR61AB'],
+  );
+  assert.equal(components[1].items[1].badge.text, 'Hélico');
+  assert.equal(components[2].text, 'Récepteur : 5 avions');
 });
 
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
+test('settings: every nearby aircraft, no receiver line', async (t) => {
+  const w = await world(t);
+  const { components } = await content(w, {
+    language: 'en',
+    settings: { scope: 'all', show_receiver: false },
+  });
+  assert.deepEqual(
+    components.map((component) => component.type),
+    ['text', 'card-list'],
+  );
+  assert.equal(components[1].items.length, 4);
+  assert.equal(components[1].items[3].subtitle, '43.4 km · 12,000 ft · 555 km/h');
 });
 
-test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
+test('dump1090-fa: emergency squawk in red, ground, TIS-B without map link', async (t) => {
+  const w = await world(t, { receiver: createReceiver({ source: 'dump1090-fa' }) });
+  const { components } = await content(w, { language: 'en', settings: { scope: 'all' } });
+  const items = Object.fromEntries(components[1].items.map((item) => [item.title, item]));
+  assert.deepEqual(items.FHBXC.badge, { text: '7700', color: 'danger' });
+  assert.match(items.FHBXC.description, /Squawk: 7700/);
+  assert.match(items.AFR42LQ.subtitle, /on the ground/);
+  assert.equal(items['2C0D4E'].links, undefined);
+  assert.equal(items.DRAGO31.links[0].url, 'https://globe.adsbexchange.com/?icao=39ac41');
+});
+
+test('nothing in the radius: the heading only says so', async (t) => {
+  const w = await world(t, { config: { radius: '1' } });
+  const { components } = await content(w, { language: 'de' });
+  assert.equal(components[0].text, 'Kein Flugzeug im Umkreis von 1 km');
+  assert.deepEqual(
+    components.map((component) => component.type),
+    ['text', 'text'],
   );
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('receiver unreachable, or no address: a single heading', async (t) => {
+  const w = await world(t);
+  w.receiver.down = 'network';
+  w.clock.advance(10000);
+  await w.monitor.read();
+  const down = await content(w, { language: 'es' });
+  assert.deepEqual(down.components, [
+    { type: 'text', variant: 'heading', text: 'Receptor inaccesible' },
+  ]);
+  const empty = await world(t, { config: { url: '' } });
+  assert.equal((await content(empty)).components[0].text, 'Récepteur injoignable');
+});
+
+test('a TTL that follows the interval', async (t) => {
+  const w = await world(t, { config: { interval: '60' } });
+  assert.equal((await content(w)).ttl_seconds, 60);
 });

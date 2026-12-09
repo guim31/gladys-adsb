@@ -1,61 +1,168 @@
-# Demo Devices Template
+# ADS-B receiver
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Brings the aircraft your own ADS-B receiver hears into Gladys: how many
+aircraft it tracks, how far it hears, the aircraft flying near your home, a
+scene trigger when one enters your alert radius or when a watched aircraft
+shows up, and a dashboard widget.
+
+The integration reads the `aircraft.json` file that every common decoder
+writes: dump1090-fa (FlightAware PiAware), readsb and tar1090 (adsb.im,
+ultrafeeder, ADSB.lol and ADS-B Exchange feeder images), dump1090-mutability.
+Everything stays on your network: no account, no cloud service.
+
+Tested against a real readsb fed with synthetic test frames, not yet
+with a real antenna: feedback welcome on the forum.
 
 ## What you get
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+- An **ADS-B receiver** device: aircraft tracked, aircraft with a position,
+  messages per second, and the distance of the farthest aircraft heard now.
+- A **Nearby aircraft** device: the number of aircraft within your alert
+  radius, and the distance, altitude and callsign of the nearest aircraft.
+- Two scene triggers: an aircraft enters the alert radius; an aircraft of
+  your watch list is heard.
+- A scene action that sums up the aircraft around in one sentence, to send by
+  message or read aloud.
+- A dashboard widget listing the aircraft nearby, nearest first.
+
+## Requirements
+
+- Gladys Assistant 5.1 or later.
+- A working ADS-B receiver (an RTL-SDR key and an antenna, for example) with
+  one of the decoders above, and its web map reachable from the Gladys
+  machine. Open the map in a browser first: if you see the aircraft there,
+  the integration can read them.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+### Settings
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+| Setting           | Default  | Meaning                                                                                                                            |
+| ----------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Receiver address  | —        | The address of your map page (`http://192.168.1.20:8080`, `http://piaware.local/skyaware`) or the full address of `aircraft.json`. |
+| Alert radius      | 10 km    | The aircraft counted as nearby, and the radius of the trigger.                                                                     |
+| Maximum altitude  | No limit | Higher aircraft are ignored by the nearby device, the trigger and the widget.                                                      |
+| Read every        | 10 s     | How often the receiver is read. Only the values that change are sent to Gladys.                                                    |
+| Watched aircraft  | empty    | Callsigns, registrations or ICAO addresses, separated by commas. `SAMU*` matches every callsign starting with SAMU.                |
+| Language of texts | French   | Names of the features (at their creation) and texts sent to the scenes.                                                            |
 
-## Actions
+Save, check the status at the top of the page, then create the two devices in
+the **Discover** tab. The **Test the receiver** button reads the receiver at
+once and says what it found.
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+### The receiver address
 
-## Scenes
+The integration tries, below the address you give, the paths the decoders use:
+`data/aircraft.json` (readsb, tar1090, dump1090-fa on port 8080),
+`tar1090/data/aircraft.json`, `skyaware/data/aircraft.json`,
+`dump1090-fa/data/aircraft.json` and `dump1090/data/aircraft.json`. If none
+answers, give the full address of the file.
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+The integration runs in its own container: `localhost` is the container
+itself, not the Gladys machine. Use the network address of the receiver, even
+when it runs on the same machine as Gladys. A map protected by a password
+works with `http://user:password@address`: the password is sent in a header
+and never written to the logs.
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+The distances are measured from the position written by the decoder in its
+`receiver.json` (set when you configured its location), else from your house
+in Gladys (the integration asks for the location access for that). Without
+either, only the receiver counters are published.
 
-## Dashboard
+## Devices
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+**ADS-B receiver**
+
+| Feature                | Meaning                                                |
+| ---------------------- | ------------------------------------------------------ |
+| Aircraft tracked       | Aircraft heard in the last minute.                     |
+| Aircraft with position | Those of them that sent a position in the last minute. |
+| Messages per second    | Messages decoded per second (from the second read on). |
+| Farthest aircraft      | Distance of the farthest aircraft with a position, km. |
+
+**Nearby aircraft** (below the maximum altitude)
+
+| Feature                   | Meaning                                                |
+| ------------------------- | ------------------------------------------------------ |
+| Aircraft in the radius    | Aircraft within the alert radius.                      |
+| Nearest aircraft distance | Horizontal distance of the nearest aircraft, km.       |
+| Nearest aircraft altitude | Its barometric altitude, feet (0 on the ground).       |
+| Nearest aircraft          | Its callsign, else its registration, else its address. |
+
+When no aircraft has a position, "Nearest aircraft" says "None" and the
+distance and altitude keep their last value. The values of the nearest
+aircraft change at every read: they are not kept in the history.
+
+## Dashboard widget
+
+**Aircraft nearby**: the number of aircraft in the alert radius, then up to 8
+aircraft, nearest first, with distance, altitude, speed and type. An
+emergency squawk (7500, 7600, 7700) shows in red. Tap an aircraft for its
+details and a link to the ADS-B Exchange map. Settings: list the aircraft in
+the radius or the nearest ones at any distance, and show or hide the receiver
+line.
+
+## Scene triggers
+
+**ADS-B: aircraft in the radius**: an aircraft enters the alert radius, below
+the maximum altitude. It fires once per pass: the same aircraft fires again
+only after two minutes out of the radius. Filter: the kind of aircraft
+(airplane, helicopter, other, unknown).
+
+**ADS-B: watched aircraft heard**: the receiver hears an aircraft of the watch
+list, at any distance, even without position. Again after 10 minutes without
+it. Filter: the entry of the list, as typed in the configuration, in capitals.
+
+Variables of both: aircraft, callsign, registration, type, ICAO address, kind,
+distance (km), altitude (ft), ground speed (km/h), summary; and "in the watch
+list" or the entry of the list. The registration and the type are only known
+when the decoder has an aircraft database (tar1090, readsb).
+
+The aircraft already there when the integration starts or when you save the
+configuration fire nothing.
+
+## Scene action
+
+**ADS-B: read the aircraft around** gives `text` ("3 aircraft within 10 km.
+Nearest: AFR61AB, 3.6 km away at 3,500 ft."), `count`, `nearest` and
+`nearest_distance_km`. It fails, with the reason, when the receiver does not
+answer or its position is unknown.
+
+## Scene examples
+
+- A helicopter enters the radius below 1,000 ft → send "{{triggerEvent.data.summary}}"
+  on Telegram.
+- A watched callsign `SAMU*` is heard → turn on a light on the dashboard.
+- Every morning → read the aircraft around and send the text.
+- "Messages per second" at 0 for 10 minutes → your receiver needs a look.
+
+## Data, privacy and load
+
+The integration only talks to your receiver, on your network. It reads one
+small JSON file at each read; the decoder writes it every second anyway. It
+keeps nothing on disk, and never writes coordinates or passwords to its logs.
+The ADS-B Exchange link of the widget is only opened if you tap it.
+
+At each read, only the values that changed are sent to Gladys: about 5 to 10
+states per read, far below the 300 per minute Gladys accepts.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **"The receiver does not answer"**: open the address in a browser on
+  another device; check that it is not `localhost`; check the port.
+- **"No aircraft.json at this address"**: give the full address of the file,
+  e.g. `http://192.168.1.20/tar1090/data/aircraft.json`.
+- **"The data of the receiver does not change any more"**: the web server
+  answers but the decoder stopped (USB key unplugged, service down).
+- **"Position unknown"**: set the location of the decoder, or give your house
+  a location in Gladys (Settings, Houses).
+- Run the integration with `LOG_LEVEL=debug` to see every read.
+
+## Limits
+
+- Only ADS-B and MLAT positions your receiver hears: an aircraft without
+  transponder, or hidden behind the terrain, is not seen.
+- The distance is measured on the ground, not to the aircraft in the sky.
+- Not for navigation or safety: an alert can come late or not at all.
+- Not affiliated with FlightAware, ADS-B Exchange or the authors of readsb,
+  dump1090 and tar1090.

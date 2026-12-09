@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-09
+
 ### Added
 
 - An "ADS-B receiver" device: aircraft tracked, aircraft with a position,
@@ -26,3 +28,6 @@ the notes of the version's GitHub Release.
   `receiver.json` or the house of Gladys, a "Test the receiver" button, and a
   status that tells a receiver that does not answer from a stopped decoder.
 - Texts and documentation in English, French, German and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-adsb/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-adsb/releases/tag/v1.0.0
